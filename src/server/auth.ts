@@ -69,6 +69,31 @@ export const sessionCookieOptions = {
   maxAge: SESSION_DAYS * 86400,
 };
 
+/**
+ * One-click entry into the seeded demo organisation. Explicitly opt-in
+ * (`ENABLE_DEMO_ENTRY=1`) and only ever for throwaway preview/demo instances:
+ * it is absent from a real deployment unless the operator turns it on, and
+ * even then it refuses to sign in anywhere that is not a `settings.demo` org.
+ */
+export const DEMO_ENTRY_EMAIL = "helena@estateos.demo";
+
+export function demoEntryEnabled(): boolean {
+  return process.env.ENABLE_DEMO_ENTRY === "1";
+}
+
+export async function demoEntryAvailable(): Promise<boolean> {
+  if (!demoEntryEnabled()) return false;
+  const row = await one<Row>(
+    `SELECT o.settings FROM profiles p
+     JOIN organization_members m ON m.profile_id = p.id
+     JOIN organizations o ON o.id = m.org_id
+     WHERE lower(p.email) = lower(?) LIMIT 1`,
+    [DEMO_ENTRY_EMAIL],
+  );
+  if (!row) return false;
+  return (safeJson(row.settings) as Record<string, unknown>).demo === true;
+}
+
 export function clearSessionCookieName() {
   return COOKIE;
 }

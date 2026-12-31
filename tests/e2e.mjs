@@ -142,6 +142,31 @@ async function main() {
   );
   ok("the session cookie never leaks the raw token server-side", /^estate_session=[^;]{20,}/.test(sessionCookie));
 
+  // Passwordless demo entry is strictly opt-in: 403 when disabled (production
+  // default), a real session cookie + /app entry when ENABLE_DEMO_ENTRY=1.
+  const demoEntryRes = await fetch(`${BASE}/api/auth/demo-entry`, {
+    method: "POST",
+    headers: { origin: BASE, "content-type": "application/json" },
+    body: "{}",
+  });
+  if (demoEntryRes.status === 403) {
+    ok("demo entry is disabled unless explicitly enabled", true);
+  } else {
+    const demoCookie = (demoEntryRes.headers.getSetCookie?.() ?? [])
+      .map((entry) => entry.split(";")[0])
+      .find((value) => value.startsWith("estate_session="));
+    ok(
+      "demo entry (enabled) issues a session cookie",
+      demoEntryRes.status === 200 && Boolean(demoCookie),
+      String(demoEntryRes.status),
+    );
+    const demoApp = await fetch(`${BASE}/app`, {
+      headers: { cookie: demoCookie ?? "" },
+      redirect: "manual",
+    });
+    ok("demo entry lands in /app", demoApp.status === 200, String(demoApp.status));
+  }
+
   const duplicate = await call("/api/auth/signup", {
     method: "POST",
     body: { fullName: "Teste", email, password, orgName: "Duplicado", acceptTerms: true },

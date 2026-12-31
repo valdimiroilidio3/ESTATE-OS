@@ -161,6 +161,11 @@ Alterados:
 11. **Retenção de logs**: `security_events` e `audit_logs` não têm purga automática; a política de
     retenção é declarada, não aplicada.
 12. **Bot protection** na página pública: apenas *honeypot* + limite por IP.
+13. **Entrada de demonstração sem palavra-passe (`ENABLE_DEMO_ENTRY=1`).** Endpoint opt-in,
+    desligado por defeito (403), que só assina sessão na organização semeada com
+    `settings.demo = true`, com rate limit e registo em auditoria. Existe para pré-visualização
+    descartável; ligá-lo numa instância com dados reais equivaleria a abrir uma conta partilhada
+    conhecida — daí o aviso em produção no arranque (`[env]`).
 
 ---
 

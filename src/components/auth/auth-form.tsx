@@ -5,8 +5,9 @@ import { useState } from "react";
 
 type Mode = "login" | "signup";
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({ mode, demoEntry = false }: { mode: Mode; demoEntry?: boolean }) {
   const [pending, setPending] = useState(false);
+  const [demoPending, setDemoPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [values, setValues] = useState({
@@ -19,6 +20,29 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   const set = (key: keyof typeof values, value: string | boolean) =>
     setValues((prev) => ({ ...prev, [key]: value }));
+
+  async function onDemoEntry() {
+    setError(null);
+    setDemoPending(true);
+    try {
+      const res = await fetch("/api/auth/demo-entry", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "A entrada de demonstração não está disponível.");
+        return;
+      }
+      window.location.assign(data.redirect ?? "/app");
+      return;
+    } catch {
+      setError("Erro de rede. Verifique a ligação e tente novamente.");
+    } finally {
+      setDemoPending(false);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,6 +87,27 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <form onSubmit={onSubmit} className="mt-8 space-y-5">
+      {mode === "login" && demoEntry ? (
+        <div>
+          <button
+            type="button"
+            onClick={onDemoEntry}
+            disabled={demoPending}
+            className="btn btn-md btn-outline w-full"
+          >
+            {demoPending ? "A entrar…" : "Entrar com um clique — demonstração"}
+          </button>
+          <p className="mt-2 text-center text-[11px] leading-relaxed text-graphite-dim">
+            Organização de demonstração pré-carregada, para explorar o produto sem criar conta nem
+            palavra-passe. Só existe nesta pré-visualização.
+          </p>
+          <div className="mt-5 flex items-center gap-3 text-[10px] uppercase tracking-[0.18em] text-graphite-dim">
+            <span className="h-px flex-1 bg-obsidian/10" />
+            ou com a sua conta
+            <span className="h-px flex-1 bg-obsidian/10" />
+          </div>
+        </div>
+      ) : null}
       {mode === "signup" ? (
         <>
           <div>

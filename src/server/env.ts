@@ -23,6 +23,7 @@ const schema = z.object({
   AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(45_000),
   COOKIE_SECURE: z.string().optional(),
   SESSION_COOKIE_SAMESITE: z.enum(["lax", "strict", "none"]).optional(),
+  ENABLE_DEMO_ENTRY: z.string().optional(),
   STORAGE_DRIVER: z.enum(["db", "fs"]).optional(),
   AUTO_MIGRATE: z.string().optional(),
   HEALTH_TOKEN: z.string().optional(),
@@ -68,6 +69,11 @@ function parse() {
     if (env.COOKIE_SECURE === "false") {
       warnings.push(
         "COOKIE_SECURE=false em produção: o cookie de sessão viaja sem Secure. Remova a variável fora de testes locais.",
+      );
+    }
+    if (env.ENABLE_DEMO_ENTRY === "1") {
+      warnings.push(
+        "ENABLE_DEMO_ENTRY=1: entrada de demonstração sem palavra-passe activa. Apenas para instâncias demo/preview descartáveis — nunca num deployment real com dados de clientes.",
       );
     }
     if (env.SESSION_COOKIE_SAMESITE === "none") {
