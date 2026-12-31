@@ -1,15 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useToast } from "@/components/ui/client";
 
 type Mode = "login" | "signup";
 
 export function AuthForm({ mode }: { mode: Mode }) {
-  const router = useRouter();
-  const { push } = useToast();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -53,9 +49,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
         else setError(data.error ?? "Não foi possível continuar.");
         return;
       }
-      push({ kind: "success", title: mode === "login" ? "Sessão iniciada" : "Organização criada" });
-      router.replace(data.redirect ?? "/app");
-      router.refresh();
+      // Full navigation, not a soft router transition: the cookie was just set
+      // by this response, and a hard load guarantees the browser sends it on
+      // the /app request instead of serving a cached pre-login route.
+      window.location.assign(data.redirect ?? "/app");
+      return;
     } catch {
       setError("Erro de rede. Verifique a ligação e tente novamente.");
     } finally {

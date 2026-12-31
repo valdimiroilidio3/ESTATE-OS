@@ -48,10 +48,23 @@ export async function createSession(profileId: string, orgId: string): Promise<{
   return { token, expires };
 }
 
+// SameSite=Lax is the default (and the right choice on the app's own domain).
+// `SESSION_COOKIE_SAMESITE=none` exists only for HTTPS preview proxies that
+// embed the app in a cross-site iframe: browsers refuse to store/send Lax
+// cookies in that context, so the session appeared to "not enter" even though
+// login succeeded server-side. None requires Secure, hence it is forced here.
+const cookieSameSite: "lax" | "strict" | "none" = (() => {
+  const raw = (process.env.SESSION_COOKIE_SAMESITE ?? "").toLowerCase();
+  return raw === "none" ? "none" : raw === "strict" ? "strict" : "lax";
+})();
+
 export const sessionCookieOptions = {
   httpOnly: true,
-  sameSite: "lax" as const,
-  secure: process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "false",
+  sameSite: cookieSameSite,
+  secure:
+    cookieSameSite === "none"
+      ? true
+      : process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "false",
   path: "/",
   maxAge: SESSION_DAYS * 86400,
 };

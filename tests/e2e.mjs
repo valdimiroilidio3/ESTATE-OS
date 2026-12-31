@@ -131,10 +131,14 @@ async function main() {
   const sessionCookie = (sessionHeaders.headers.getSetCookie?.() ?? []).find((value) =>
     value.startsWith("estate_session="),
   ) ?? "";
+  const sameSiteNone = /SameSite=none/i.test(sessionCookie);
   ok(
-    "the session cookie is HttpOnly and SameSite",
-    /HttpOnly/i.test(sessionCookie) && /SameSite=lax/i.test(sessionCookie),
-    sessionCookie.slice(0, 120),
+    "the session cookie is HttpOnly and SameSite (none only with Secure, for embedded previews)",
+    /HttpOnly/i.test(sessionCookie) &&
+      (/SameSite=lax/i.test(sessionCookie) ||
+        (/SameSite=strict/i.test(sessionCookie)) ||
+        (sameSiteNone && /;\s*Secure/i.test(sessionCookie))),
+    sessionCookie.slice(0, 160),
   );
   ok("the session cookie never leaks the raw token server-side", /^estate_session=[^;]{20,}/.test(sessionCookie));
 
